@@ -25,6 +25,28 @@ classDiagram
     Repository <|-- KamarRepository
     Repository <|-- TamuRepository
     Repository <|-- ReservasiRepository
+    Tamu "1" --> "*" Reservasi : membuat
+    Reservasi "1" --> "1..*" Kamar : memesan
+    class Tamu {
+        -id
+        -nama
+        -telepon
+        +validasi_telepon(nomor)$
+    }
+    class Reservasi {
+        -id
+        -tamu_id
+        -kamar
+        -layanan
+        -check_in
+        -check_out
+        -status
+        +lama_menginap
+        +tagihan
+        +ubah_tanggal(check_in, check_out)
+        +pastikan_aktif()
+        +akhiri(status_baru)
+    }
     Reservasi ..> Tagihan
     Tagihan o-- LayananTambahan
     KamarService --> KamarRepository
@@ -43,28 +65,54 @@ polymorphism (`fasilitas()`, `keterangan()`, method CRUD), abstraksi (`ABC` + `@
 | kamar | nomor (PK), tipe, harga | |
 | tamu | id (PK), nama, telepon | |
 | reservasi | id (PK), tamu_id, check_in, check_out, status | tamu_id ke tamu |
-| reservasi_kamar | reservasi_id, nomor_kamar, harga | ke reservasi dan kamar |
+| reservasi_kamar | reservasi_id, nomor_kamar, harga (PK gabungan reservasi_id + nomor_kamar) | ke reservasi dan kamar |
 | layanan | id (PK), reservasi_id, jenis, nama, biaya_satuan, jumlah | ke reservasi |
 
-## d. Fitur
-- CRUD kamar dan tamu
-- CRUD reservasi, batalkan, check-out
-- Tambah layanan dan lihat tagihan
+Harga kamar disalin ke `reservasi_kamar` saat reservasi dibuat, sehingga perubahan harga kamar
+tidak mengubah tagihan yang sudah ada.
 
-Tangkapan layar (simpan di folder `docs/` dengan nama berikut):
+## d. Fitur
+| Menu | Fitur |
+|---|---|
+| Kamar | Lihat daftar dan status, tambah, ubah harga, hapus |
+| Tamu | Lihat daftar, tambah, ubah, hapus |
+| Reservasi | Buat reservasi (satu atau beberapa kamar), lihat, ubah tanggal, batalkan, check-out, hapus |
+| Layanan dan tagihan | Tambah laundry atau room service, lihat rincian dan total tagihan |
+
+Semua input diperiksa. Kesalahan ditampilkan sebagai pesan, bukan membuat program berhenti.
+
+**Menu utama**
 
 ![Menu utama](docs/menu.png)
+
+**Kamar**
+
 ![Kamar](docs/kamar.png)
+
+**Tamu**
+
 ![Tamu](docs/tamu.png)
+
+**Reservasi**
+
 ![Reservasi](docs/reservasi.png)
+
+**Tagihan**
+
 ![Tagihan](docs/tagihan.png)
 
 ## e. Pembagian tugas
-| Nama | NIM | Bagian |
-|---|---|---|
-| Candra Made Lintang Rakaheni | 2501010011 | Reservasi, program utama, database, exception, Repository dasar, tampilan, README |
-| Azalea Vidya Kirana | 2501010014 | Tamu, layanan tambahan, tagihan |
-| I Made Dhananjaya | 2501010033 | Modul Kamar |
+Setiap anggota memegang satu fitur dari model sampai menu (model, repository, service, UI).
+Bagian umum yang dipakai bersama dikerjakan oleh satu orang.
+
+| Anggota | Fitur | File | Konsep OOP yang dijelaskan |
+|---|---|---|---|
+| Azalea Vidya Kirana (2501010014) | Tamu, layanan tambahan, tagihan | `models/tamu.py`, `models/layanan.py`, `repositories/tamu_repo.py`, `services/tamu_service.py`, `ui/menu_tamu.py` | Encapsulation + validasi setter, ABC `LayananTambahan`, polymorphism `keterangan()`, komposisi `Tagihan` |
+| I Made Dhananjaya (2501010033) | Kamar | `models/kamar.py`, `repositories/kamar_repo.py`, `services/kamar_service.py`, `ui/menu_kamar.py` | ABC `Kamar`, inheritance 3 tipe, overriding `fasilitas()`, factory `TIPE_KAMAR` |
+| Candra Made Lintang Rakaheni (2501010011) | Reservasi dan fondasi aplikasi | `models/reservasi.py`, `repositories/reservasi_repo.py`, `repositories/base.py`, `services/reservasi_service.py`, `ui/menu_reservasi.py`, `ui/tampilan.py`, `database.py`, `exceptions.py`, `main.py` | ABC `Repository`, custom exception, transaksi database, aturan bisnis reservasi |
+
+Catatan: nama di riwayat commit berbeda dari nama GitHub-nya. Azalea (`xv4a`, `zel`),
+Candra (`Lintang.Liraa`, `deliraaa`), Dhananjaya (`imadedhanan24`).
 
 ## f. Instalasi dan menjalankan
 ```bash
@@ -75,3 +123,4 @@ python -m venv .venv
 pip install -r requirements.txt
 python main.py
 ```
+File database `hotel.db` dibuat otomatis saat program pertama kali dijalankan.
